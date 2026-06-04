@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚽ World Cup Fantasy</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold:#F5C842; --gold-dark:#C9991A; --green:#1A7A3A; --green-light:#23A352;
+    --dark:#0A0F0D; --card:#111916; --border:rgba(245,200,66,0.18);
+    --text:#E8F0EA; --muted:#7A9A80;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--dark);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,0.012) 60px,rgba(255,255,255,0.012) 61px),repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,0.012) 60px,rgba(255,255,255,0.012) 61px);pointer-events:none;z-index:0;}
+
+  /* SETUP */
+  #setup-screen{position:fixed;inset:0;background:var(--dark);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .setup-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:40px;max-width:520px;width:100%;text-align:center;}
+  .setup-box h2{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--gold);letter-spacing:3px;margin-bottom:8px;}
+  .setup-box p{color:var(--muted);font-size:14px;line-height:1.7;margin-bottom:20px;}
+  .setup-steps{text-align:left;margin:20px 0;}
+  .step{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px;}
+  .step-num{background:var(--gold);color:var(--dark);font-family:'Bebas Neue',sans-serif;font-size:18px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .step-text{font-size:13px;color:var(--text);line-height:1.6;}
+  .step-text strong{color:var(--gold);}
+  .step-text code{background:rgba(245,200,66,0.1);color:var(--gold);padding:1px 6px;border-radius:3px;font-size:12px;}
+  .url-input-wrap{display:flex;gap:8px;margin-top:20px;}
+
+  /* PLAYER LOGIN SCREEN */
+  #login-screen{position:fixed;inset:0;background:var(--dark);z-index:90;display:none;align-items:center;justify-content:center;padding:20px;}
+  .login-box{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:48px 40px;max-width:420px;width:100%;text-align:center;}
+  .login-box h2{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--gold);letter-spacing:3px;margin-bottom:8px;}
+  .login-box p{color:var(--muted);font-size:14px;margin-bottom:28px;line-height:1.6;}
+  .login-id-input{text-align:center;font-size:18px;letter-spacing:3px;font-weight:700;}
+  .login-or{color:var(--muted);font-size:12px;letter-spacing:2px;text-transform:uppercase;margin:16px 0;}
+  .player-id-badge{display:inline-block;background:rgba(245,200,66,0.1);border:1px solid var(--border);border-radius:4px;padding:6px 14px;font-family:'Barlow Condensed',sans-serif;font-size:13px;color:var(--gold);letter-spacing:2px;margin-top:4px;}
+
+  /* HEADER */
+  header{position:relative;text-align:center;padding:48px 24px 32px;overflow:hidden;z-index:1;}
+  header::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(245,200,66,0.12) 0%,transparent 70%);pointer-events:none;}
+  .trophy-icon{font-size:48px;display:block;margin-bottom:10px;animation:float 3s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(44px,8vw,80px);letter-spacing:4px;line-height:0.95;color:var(--gold);text-shadow:0 0 40px rgba(245,200,66,0.3);}
+  h1 span{color:var(--text);}
+  .subtitle{font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:5px;text-transform:uppercase;color:var(--muted);margin-top:10px;}
+  .sync-bar{display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:rgba(35,163,82,0.1);border:1px solid rgba(35,163,82,0.3);border-radius:20px;padding:5px 16px;font-size:12px;color:var(--green-light);font-family:'Barlow Condensed',sans-serif;letter-spacing:1px;cursor:pointer;}
+  .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green-light);animation:pulse 2s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  /* PLAYER BAR */
+  .player-bar{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;flex-wrap:wrap;}
+  .player-bar-name{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:2px;color:var(--text);background:rgba(245,200,66,0.08);border:1px solid var(--border);border-radius:16px;padding:4px 14px;}
+  .player-bar-switch{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+  .player-bar-switch:hover{color:var(--gold);}
+
+  /* TABS */
+  .tabs{display:flex;justify-content:center;gap:4px;padding:0 24px 28px;position:relative;z-index:1;flex-wrap:wrap;}
+  .tab{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:10px 20px;cursor:pointer;border-radius:2px;transition:all 0.2s;}
+  .tab.active{background:var(--gold);color:var(--dark);border-color:var(--gold);}
+  .tab:hover:not(.active){border-color:var(--gold);color:var(--gold);}
+
+  /* SECTIONS */
+  .section{display:none;max-width:900px;margin:0 auto;padding:0 20px 60px;position:relative;z-index:1;}
+  .section.active{display:block;animation:fadeUp 0.3s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .section-title{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:3px;color:var(--gold);border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:24px;}
+
+  /* LEADERBOARD */
+  .scoring-legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px;justify-content:center;}
+  .legend-item{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:10px 16px;text-align:center;}
+  .legend-pts{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--gold);line-height:1;}
+  .legend-label{font-size:11px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;margin-top:2px;}
+  .leaderboard-table{width:100%;border-collapse:collapse;}
+  .leaderboard-table th{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 16px;border-bottom:1px solid var(--border);}
+  .leaderboard-table td{padding:14px 16px;font-size:15px;font-weight:500;border-bottom:1px solid rgba(255,255,255,0.04);transition:background 0.15s;}
+  .leaderboard-table tr:hover td{background:rgba(245,200,66,0.04);}
+  .rank{font-family:'Bebas Neue',sans-serif;font-size:22px;width:48px;}
+  .rank-1{color:#FFD700}.rank-2{color:#C0C0C0}.rank-3{color:#CD7F32}.rank-other{color:var(--muted)}
+  .player-name{font-weight:700;font-size:16px;}
+  .score-pill{background:var(--green);color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:20px;padding:4px 14px;border-radius:3px;display:inline-block;min-width:54px;text-align:center;}
+  .score-pill.leader{background:var(--gold);color:var(--dark);}
+
+  /* MATCHES */
+  .match-grid{display:grid;gap:12px;}
+  .match-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:20px 24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;transition:border-color 0.2s;}
+  .match-card:hover{border-color:rgba(245,200,66,0.4);}
+  .match-card.finished{opacity:0.75;}
+  .team{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;}
+  .team.home{justify-content:flex-end;}
+  .vs-block{text-align:center;}
+  .vs-score{font-family:'Bebas Neue',sans-serif;font-size:32px;color:var(--gold);letter-spacing:2px;line-height:1;}
+  .match-meta{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+  .match-stage-row{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);grid-column:1/-1;padding-bottom:4px;border-bottom:1px solid var(--border);margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
+  .deadline-badge{font-size:10px;letter-spacing:1px;padding:2px 8px;border-radius:2px;font-weight:700;}
+  .deadline-badge.open{background:rgba(35,163,82,0.15);color:var(--green-light);}
+  .deadline-badge.closed{background:rgba(255,80,80,0.12);color:#f87171;}
+
+  /* MY PREDICTIONS */
+  .my-pred-form{background:var(--card);border:1px solid var(--border);border-radius:6px;margin-bottom:12px;overflow:hidden;}
+  .my-pred-match-header{padding:14px 20px;background:rgba(245,200,66,0.05);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}
+  .my-pred-match-name{font-weight:700;font-size:15px;}
+  .my-pred-entry{padding:16px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .score-inputs{display:flex;align-items:center;gap:10px;}
+  .score-input{width:64px;text-align:center;font-size:20px;font-family:'Bebas Neue',sans-serif;padding:8px;border:1px solid var(--border);background:rgba(255,255,255,0.05);border-radius:4px;color:var(--text);}
+  .score-input:focus{border-color:var(--gold);outline:none;}
+  .score-sep{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--muted);}
+  .existing-pred{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:1px;color:var(--muted);margin-left:auto;}
+  .existing-pred strong{color:var(--gold);}
+
+  /* PREDICTIONS VIEW */
+  .predictions-grid{display:grid;gap:16px;}
+  .prediction-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+  .prediction-header{background:rgba(245,200,66,0.06);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+  .prediction-player{font-weight:700;font-size:15px;}
+  .prediction-pts{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);}
+  .pred-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:10px 20px;font-size:14px;border-bottom:1px solid rgba(255,255,255,0.03);}
+  .pred-row:last-child{border-bottom:none;}
+  .pred-score{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--muted);}
+  .pred-score.exact{color:var(--gold);}
+  .pred-score.correct{color:var(--green-light);}
+  .result-badge{display:inline-block;font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;padding:3px 10px;border-radius:2px;text-transform:uppercase;font-weight:700;}
+  .result-badge.exact{background:rgba(245,200,66,0.2);color:var(--gold);}
+  .result-badge.correct{background:rgba(35,163,82,0.2);color:var(--green-light);}
+  .result-badge.wrong{background:rgba(255,80,80,0.12);color:#f87171;}
+  .hidden-pred{font-size:12px;color:var(--muted);font-style:italic;padding:2px 0;}
+
+  /* ADMIN */
+  .admin-section{display:grid;gap:24px;}
+  .admin-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:24px;}
+  .admin-card h3{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--gold);margin-bottom:16px;}
+  .form-grid{display:grid;gap:12px;}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  label{font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;}
+  input[type="text"],input[type="number"],input[type="datetime-local"],select{background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:3px;color:var(--text);font-family:'Barlow',sans-serif;font-size:14px;font-weight:500;padding:10px 14px;width:100%;outline:none;transition:border-color 0.2s;}
+  input:focus,select:focus{border-color:var(--gold);}
+  select option{background:#1a1a1a;}
+  input[type="datetime-local"]::-webkit-calendar-picker-indicator{filter:invert(0.6);}
+  .btn{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;padding:12px 24px;border:none;border-radius:3px;cursor:pointer;transition:all 0.2s;}
+  .btn-gold{background:var(--gold);color:var(--dark);}
+  .btn-gold:hover{background:#f0d060;transform:translateY(-1px);}
+  .btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
+  .btn-outline:hover{border-color:var(--gold);color:var(--gold);}
+  .btn-danger{background:rgba(255,80,80,0.15);color:#f87171;border:1px solid rgba(255,80,80,0.3);}
+  .btn-sm{padding:7px 14px;font-size:11px;}
+  .divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+  .empty-state{text-align:center;padding:48px;color:var(--muted);font-style:italic;}
+  .loading{text-align:center;padding:40px;color:var(--muted);}
+  .loading::after{content:'';display:inline-block;width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin-left:10px;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .player-id-display{font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:2px;color:var(--muted);background:rgba(245,200,66,0.06);border:1px solid var(--border);padding:3px 10px;border-radius:3px;display:inline-block;}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:white;font-family:'Barlow Condensed',sans-serif;font-size:14px;letter-spacing:1px;padding:12px 24px;border-radius:4px;transform:translateY(80px);opacity:0;transition:all 0.3s;z-index:999;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.error{background:#b91c1c;}
+  /* RULES TAB */
+  .rules-hero{text-align:center;padding:32px 0 40px;}
+  .rules-hero-icon{font-size:56px;display:block;margin-bottom:12px;}
+  .rules-hero h2{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:4px;color:var(--gold);}
+  .rules-hero p{color:var(--muted);font-size:14px;max-width:500px;margin:10px auto 0;line-height:1.7;}
+  .rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;}
+  .rules-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:24px;}
+  .rules-card-icon{font-size:28px;margin-bottom:10px;display:block;}
+  .rules-card h3{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:var(--gold);margin-bottom:10px;}
+  .rules-card p,.rules-card li{font-size:13px;color:var(--muted);line-height:1.7;}
+  .rules-card ul{padding-left:16px;}
+  .rules-card li{margin-bottom:4px;}
+  .scoring-table{width:100%;border-collapse:collapse;margin-top:8px;}
+  .scoring-table tr{border-bottom:1px solid rgba(255,255,255,0.04);}
+  .scoring-table td{padding:9px 0;font-size:13px;color:var(--muted);}
+  .scoring-table td:last-child{text-align:right;font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--gold);}
+  .scoring-table tr:last-child{border-bottom:none;}
+  .guide-section{margin-bottom:28px;}
+  .guide-section h3{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:2px;color:var(--gold);margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+  .guide-steps{display:grid;gap:10px;}
+  .guide-step{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:16px 20px;display:flex;gap:16px;align-items:flex-start;}
+  .guide-step-num{background:var(--green);color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:16px;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+  .guide-step-body{font-size:13px;line-height:1.7;color:var(--muted);}
+  .guide-step-body strong{color:var(--text);}
+  .guide-step-body .tag{display:inline-block;background:rgba(245,200,66,0.1);color:var(--gold);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;padding:1px 8px;border-radius:2px;margin:0 2px;}
+  .example-match{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:20px;margin-top:12px;display:flex;flex-direction:column;gap:10px;}
+  .example-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+  .example-row:last-child{border-bottom:none;}
+  .example-label{color:var(--muted);}
+  .example-score{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--text);}
+  .example-pts{font-family:'Bebas Neue',sans-serif;font-size:18px;}
+  .pts-5{color:var(--gold);} .pts-3{color:var(--green-light);} .pts-1{color:#60a5fa;} .pts-0{color:#f87171;}
+  @media(max-width:600px){
+    .rules-grid{grid-template-columns:1fr;}
+    .form-row{grid-template-columns:1fr}
+    .match-card{grid-template-columns:1fr;text-align:center}
+    .team.home,.team.away{justify-content:center}
+  }
+</style>
+</head>
+<body>
+
+<!-- PLAYER LOGIN SCREEN -->
+<div id="login-screen" style="position:fixed;inset:0;background:var(--dark);z-index:90;display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div class="login-box">
+    <div style="font-size:48px;margin-bottom:12px;">⚽</div>
+    <h2>WHO ARE YOU?</h2>
+    <p>Enter the Player ID your league admin gave you to access your predictions. Or browse the league without logging in.</p>
+    <label for="login-id-field" style="display:block;text-align:left;margin-bottom:6px;">Your Player ID</label>
+    <input type="text" id="login-id-field" class="login-id-input" placeholder="e.g. a3f9b2c1d4" onkeydown="if(event.key==='Enter') loginPlayer()" />
+    <br><br>
+    <button class="btn btn-gold" style="width:100%;" onclick="loginPlayer()">Enter League 🏆</button>
+    <div class="login-or">or</div>
+    <button class="btn btn-outline" style="width:100%;" onclick="browseAsGuest()">Browse as Guest</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" style="display:none;">
+
+<header>
+  <span class="trophy-icon">🏆</span>
+  <h1>WORLD<span>CUP</span><br>FANTASY</h1>
+  <p class="subtitle">Score Prediction League</p>
+  <div class="sync-bar" onclick="loadData(true)" title="Click to refresh">
+    <div class="sync-dot"></div>
+    <span id="sync-label">Live — Google Sheets</span>
+  </div>
+  <div class="player-bar" id="player-bar"></div>
+</header>
+
+<div class="tabs" id="main-tabs">
+  <button class="tab active" onclick="showTab('leaderboard',this)">🏅 Leaderboard</button>
+  <button class="tab" onclick="showTab('matches',this)">⚽ Matches</button>
+  <button class="tab" id="my-preds-tab" onclick="showTab('mypreds',this)" style="display:none;">🎯 My Predictions</button>
+  <button class="tab" onclick="showTab('predictions',this)">📊 All Predictions</button>
+  <button class="tab" onclick="showTab('rules',this)">📖 Rules</button>
+  <button class="tab" onclick="showTab('admin',this)">⚙️ Admin</button>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="section active" id="tab-leaderboard">
+  <div class="scoring-legend">
+    <div class="legend-item"><div class="legend-pts">5</div><div class="legend-label">Exact Score</div></div>
+    <div class="legend-item"><div class="legend-pts">3</div><div class="legend-label">Correct Result</div></div>
+    <div class="legend-item"><div class="legend-pts">+1</div><div class="legend-label">Correct Goals (each team)</div></div>
+    <div class="legend-item"><div class="legend-pts">0</div><div class="legend-label">Wrong</div></div>
+  </div>
+  <div class="section-title">Standings</div>
+  <div id="leaderboard-container"><div class="loading">Loading</div></div>
+</div>
+
+<!-- MATCHES -->
+<div class="section" id="tab-matches">
+  <div class="section-title">Matches</div>
+  <div id="matches-container" class="match-grid"><div class="loading">Loading</div></div>
+</div>
+
+<!-- MY PREDICTIONS -->
+<div class="section" id="tab-mypreds">
+  <div class="section-title">My Predictions</div>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:20px;">Predictions lock 48 hours before kick-off. Greyed out matches are locked.</p>
+  <div id="mypreds-container"></div>
+</div>
+
+<!-- ALL PREDICTIONS -->
+<div class="section" id="tab-predictions">
+  <div class="section-title">All Predictions</div>
+  <p style="color:var(--muted);font-size:13px;margin-bottom:20px;">Other players' predictions are revealed only after the result is entered.</p>
+  <div id="predictions-container" class="predictions-grid"><div class="loading">Loading</div></div>
+</div>
+
+<!-- RULES & GUIDE -->
+<div class="section" id="tab-rules">
+
+  <div class="rules-hero">
+    <span class="rules-hero-icon">📖</span>
+    <h2>RULES & GUIDE</h2>
+    <p>Everything you need to know to play, predict, and win the World Cup Fantasy League.</p>
+  </div>
+
+  <!-- SCORING CARDS -->
+  <div class="section-title">Scoring System</div>
+  <div class="rules-grid" style="margin-bottom:32px;">
+    <div class="rules-card">
+      <span class="rules-card-icon">🎯</span>
+      <h3>Points Per Match</h3>
+      <table class="scoring-table">
+        <tr><td>Exact score (e.g. predict 2–1, result 2–1)</td><td>5</td></tr>
+        <tr><td>Correct result + one team's goals right</td><td>4</td></tr>
+        <tr><td>Correct result only (win/draw/loss)</td><td>3</td></tr>
+        <tr><td>Wrong result but one team's goals right</td><td>1</td></tr>
+        <tr><td>Completely wrong</td><td>0</td></tr>
+      </table>
+    </div>
+    <div class="rules-card">
+      <span class="rules-card-icon">💡</span>
+      <h3>Scoring Example</h3>
+      <p style="margin-bottom:10px;">Real result: <strong style="color:var(--text)">Portugal 2 – 1 Brazil</strong></p>
+      <div class="example-match">
+        <div class="example-row"><span class="example-label">Predict 2–1</span><span class="example-score">2–1</span><span class="example-pts pts-5">5 pts ⭐</span></div>
+        <div class="example-row"><span class="example-label">Predict 3–1</span><span class="example-score">3–1</span><span class="example-pts pts-3">4 pts</span></div>
+        <div class="example-row"><span class="example-label">Predict 1–0</span><span class="example-score">1–0</span><span class="example-pts pts-3">3 pts</span></div>
+        <div class="example-row"><span class="example-label">Predict 2–2</span><span class="example-score">2–2</span><span class="example-pts pts-1">1 pt</span></div>
+        <div class="example-row"><span class="example-label">Predict 0–1</span><span class="example-score">0–1</span><span class="example-pts pts-0">0 pts</span></div>
+      </div>
+    </div>
+    <div class="rules-card">
+      <span class="rules-card-icon">⏰</span>
+      <h3>Prediction Deadline</h3>
+      <ul>
+        <li>Predictions <strong style="color:var(--text)">lock 48 hours</strong> before each match kicks off.</li>
+        <li>Once locked, you cannot edit or add a prediction for that match.</li>
+        <li>A countdown timer is shown on each match card.</li>
+        <li>Plan ahead — late entries are not accepted.</li>
+      </ul>
+    </div>
+    <div class="rules-card">
+      <span class="rules-card-icon">🔒</span>
+      <h3>Prediction Privacy</h3>
+      <ul>
+        <li>Your predictions are <strong style="color:var(--text)">private</strong> until the result is entered.</li>
+        <li>You can always see your own predictions in <span style="color:var(--gold)">My Predictions</span>.</li>
+        <li>Everyone else's picks are hidden until the admin saves the final score.</li>
+        <li>This keeps it fair — no copying!</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY GUIDE -->
+  <div class="section-title">How To Play</div>
+
+  <div class="guide-section">
+    <h3>🙋 For Players</h3>
+    <div class="guide-steps">
+      <div class="guide-step">
+        <div class="guide-step-num">1</div>
+        <div class="guide-step-body"><strong>Get your Player ID</strong> — Your league admin will send you a unique Player ID (looks like <code style="background:rgba(245,200,66,0.1);color:var(--gold);padding:1px 6px;border-radius:3px;font-size:12px">a3f9b2c1d4</code>). Keep it safe — it's your login.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">2</div>
+        <div class="guide-step-body"><strong>Log in</strong> — Open the website and enter your Player ID on the login screen. The site will remember you next time on the same device.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">3</div>
+        <div class="guide-step-body"><strong>Enter predictions</strong> — Go to the <span class="tag">🎯 My Predictions</span> tab. For each upcoming match, type your predicted home and away goals and hit <strong>Save</strong>. You can update predictions anytime before the deadline.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">4</div>
+        <div class="guide-step-body"><strong>Watch the leaderboard</strong> — After each result is entered by the admin, points are calculated automatically and the <span class="tag">🏅 Leaderboard</span> updates in real time.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">5</div>
+        <div class="guide-step-body"><strong>See all predictions</strong> — Once a result is in, head to <span class="tag">📊 All Predictions</span> to see what everyone predicted and compare your picks.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide-section">
+    <h3>⚙️ For the Admin</h3>
+    <div class="guide-steps">
+      <div class="guide-step">
+        <div class="guide-step-num">1</div>
+        <div class="guide-step-body"><strong>Add players</strong> — Go to <span class="tag">⚙️ Admin</span>, enter the password, and add each participant. The system generates a unique Player ID — use the <strong>Copy ID</strong> button and send it to each player via WhatsApp or message.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">2</div>
+        <div class="guide-step-body"><strong>Add matches</strong> — For each World Cup game, enter the home team, away team, stage, display date, and the exact <strong>match date & time</strong>. The time is used to automatically calculate the 48-hour prediction deadline.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">3</div>
+        <div class="guide-step-body"><strong>Enter results</strong> — After a match finishes, go to Admin → <strong>Enter Results</strong>, type in the final score, and hit Save. This immediately reveals all predictions for that match and awards points.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">4</div>
+        <div class="guide-step-body"><strong>Share the site</strong> — Send the HTML file to all your friends. They'll need to paste the Apps Script URL once on first open. After that it just works.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="guide-section">
+    <h3>❓ FAQ</h3>
+    <div class="guide-steps">
+      <div class="guide-step">
+        <div class="guide-step-num">?</div>
+        <div class="guide-step-body"><strong>What if I forget my Player ID?</strong> — Ask the admin. They can see all IDs in the Admin panel and copy yours again.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">?</div>
+        <div class="guide-step-body"><strong>Can I change a prediction?</strong> — Yes, as many times as you like before the 48-hour deadline. Just go to My Predictions, enter a new score and save.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">?</div>
+        <div class="guide-step-body"><strong>Does the leaderboard update automatically?</strong> — Yes. The page refreshes data from Google Sheets every 60 seconds. You can also tap the green sync bar at the top to refresh manually.</div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-step-num">?</div>
+        <div class="guide-step-body"><strong>What happens if no prediction is entered for a match?</strong> — You simply score 0 points for that match. There are no penalties, but you miss the chance to earn points.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ADMIN -->
+<div class="section" id="tab-admin">
+  <div class="section-title">Admin Panel</div>
+  <div id="admin-locked" class="admin-card" style="text-align:center;padding:40px;">
+    <div style="font-size:36px;margin-bottom:12px;">🔒</div>
+    <p style="color:var(--muted);margin-bottom:16px;">Enter the admin password to manage the league.</p>
+    <div style="display:flex;gap:8px;max-width:320px;margin:0 auto;">
+      <input type="text" id="admin-password-input" placeholder="Password…" onkeydown="if(event.key==='Enter') checkAdminPassword()" />
+      <button class="btn btn-gold" onclick="checkAdminPassword()">Enter</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:12px;">Default: <strong style="color:var(--gold)">worldcup2026</strong></p>
+  </div>
+
+  <div id="admin-content" style="display:none;" class="admin-section">
+
+    <div class="admin-card">
+      <h3>🔑 Change Password</h3>
+      <div class="form-row">
+        <div><label>New Password</label><input type="text" id="new-password" placeholder="Enter new password" /></div>
+        <div style="display:flex;align-items:flex-end;"><button class="btn btn-outline" onclick="changePassword()">Update</button></div>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>👥 Players</h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">Share each player's ID with them — that's how they log in to enter predictions.</p>
+      <div class="form-row" style="margin-bottom:12px;">
+        <div><label>Name</label><input type="text" id="player-name" placeholder="e.g. Diogo" /></div>
+        <div><label>Flag Emoji</label><input type="text" id="player-flag" placeholder="🇵🇹" maxlength="4" /></div>
+      </div>
+      <button class="btn btn-gold" onclick="addPlayer()" style="width:fit-content;margin-bottom:20px;">+ Add Player</button>
+      <hr class="divider">
+      <div id="players-list"></div>
+    </div>
+
+    <div class="admin-card">
+      <h3>⚽ Add Match</h3>
+      <div class="form-grid">
+        <div class="form-row">
+          <div><label>Home Team</label><input type="text" id="match-home" placeholder="Portugal 🇵🇹" /></div>
+          <div><label>Away Team</label><input type="text" id="match-away" placeholder="Brazil 🇧🇷" /></div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>Stage</label>
+            <select id="match-stage">
+              <option>Group Stage</option><option>Round of 16</option><option>Quarter-final</option>
+              <option>Semi-final</option><option>Third Place</option><option>Final</option>
+            </select>
+          </div>
+          <div><label>Display Date (e.g. 15 Jun)</label><input type="text" id="match-date" placeholder="15 Jun" /></div>
+        </div>
+        <div>
+          <label>Match Date &amp; Time (for deadline — predictions lock 48h before)</label>
+          <input type="datetime-local" id="match-datetime" />
+        </div>
+        <button class="btn btn-gold" onclick="addMatch()" style="width:fit-content;">+ Add Match</button>
+      </div>
+    </div>
+
+    <div class="admin-card">
+      <h3>📋 Enter Results</h3>
+      <div id="results-form"><div class="empty-state">No matches yet.</div></div>
+    </div>
+
+    <div class="admin-card" style="border-color:rgba(255,80,80,0.3);">
+      <h3 style="color:#f87171;">⚠️ Change Backend URL</h3>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">Reconnect to a different Apps Script deployment.</p>
+      <button class="btn btn-danger" onclick="resetAPIUrl()">Change API URL</button>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- /main-app -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+const PLAYER_KEY = 'wcf_player_id';
+const apiUrl     = 'https://script.google.com/macros/s/AKfycbzhVdjlL3W41VtyDeww70on6nkHua69JOJeYjXV5oYVaQbkAlrIVGNITNpzvthzk705/exec';
+let currentPlayer = null; // { id, name, flag } or null for guest
+let state        = { players:[], matches:[], predictions:{}, myPredictions:{} };
+let adminUnlocked = false;
+
+function storageGet(key) {
+  try { return localStorage.getItem(key); } catch(e) { return null; }
+}
+function storageSet(key, val) {
+  try { localStorage.setItem(key, val); } catch(e) {}
+}
+function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch(e) {}
+}
+// ─── INIT ─────────────────────────────────────────────────────
+window.onload = () => {
+  const savedId = storageGet(PLAYER_KEY);
+  if (savedId) {
+    // re-validate
+    api({ action:'validatePlayer', playerId: savedId }).then(r => {
+      if (r.ok) {
+        currentPlayer = { id: savedId, name: r.name, flag: r.flag };
+        enterApp();
+      } else {
+        showLoginScreen();
+      }
+    }).catch(() => showLoginScreen());
+  } else {
+    showLoginScreen();
+  }
+};
+
+function showLoginScreen() {
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function enterApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  if (currentPlayer) {
+    document.getElementById('my-preds-tab').style.display = '';
+    storageSet(PLAYER_KEY, currentPlayer.id);
+  }
+  renderPlayerBar();
+  loadData();
+}
+
+async function loginPlayer() {
+  const id = document.getElementById('login-id-field').value.trim();
+  if (!id) return toast('Enter your Player ID', true);
+  const r = await api({ action:'validatePlayer', playerId: id });
+  if (!r.ok) return toast('Player ID not found. Check with your admin.', true);
+  currentPlayer = { id, name: r.name, flag: r.flag };
+  enterApp();
+  toast(`Welcome, ${r.name}! 🎉`);
+}
+
+function browseAsGuest() {
+  currentPlayer = null;
+  storageRemove(PLAYER_KEY);
+  document.getElementById('my-preds-tab').style.display = 'none';
+  enterApp();
+}
+
+function switchPlayer() {
+  currentPlayer = null;
+  storageRemove(PLAYER_KEY);
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-id-field').value = '';
+  document.getElementById('my-preds-tab').style.display = 'none';
+}
+
+function renderPlayerBar() {
+  const bar = document.getElementById('player-bar');
+  if (currentPlayer) {
+    bar.innerHTML = `
+      <span class="player-bar-name">${currentPlayer.flag||'⚽'} ${currentPlayer.name}</span>
+      <span class="player-bar-switch" onclick="switchPlayer()">Switch player</span>`;
+  } else {
+    bar.innerHTML = `<span class="player-bar-switch" onclick="switchPlayer()">Log in as a player</span>`;
+  }
+}
+
+// ─── API ──────────────────────────────────────────────────────
+async function connectAPI() {
+  // Not needed — URL is hardcoded
+}
+
+function resetAPIUrl() {
+  // Not needed — URL is hardcoded
+}
+
+async function api(body, url) {
+  const target = url || apiUrl;
+  const res = await fetch(target, {
+    method:'POST', body:JSON.stringify(body),
+    headers:{'Content-Type':'text/plain'}
+  });
+  return res.json();
+}
+
+async function loadData(showRefresh) {
+  if (showRefresh) document.getElementById('sync-label').textContent = 'Refreshing…';
+  try {
+    let data;
+    if (currentPlayer) {
+      data = await api({ action:'getPlayerData', playerId: currentPlayer.id });
+    } else {
+      // Guest: use getData but strip predictions for unfinished matches
+      data = await api({ action:'getData' });
+      // filter out predictions for unfinished matches for all players
+      const filtered = {};
+      (data.players||[]).forEach(p => {
+        filtered[p.id] = {};
+        (data.matches||[]).forEach(m => {
+          const fin = m.finished === true || m.finished === 'TRUE';
+          if (fin && data.predictions[p.id]?.[m.id]) {
+            filtered[p.id][m.id] = data.predictions[p.id][m.id];
+          }
+        });
+      });
+      data.predictions = filtered;
+      data.myPredictions = {};
+    }
+    if (data.error) throw new Error(data.error);
+    state.players       = data.players      || [];
+    state.matches       = data.matches      || [];
+    state.predictions   = data.predictions  || {};
+    state.myPredictions = data.myPredictions|| {};
+    state.matches.forEach(m => {
+      m.finished  = m.finished === true || m.finished === 'TRUE';
+      m.homeScore = m.homeScore !== '' ? Number(m.homeScore) : null;
+      m.awayScore = m.awayScore !== '' ? Number(m.awayScore) : null;
+    });
+    renderAll();
+    document.getElementById('sync-label').textContent = 'Live — Google Sheets';
+  } catch(e) {
+    toast('Failed to load data.', true);
+    document.getElementById('sync-label').textContent = 'Error — tap to retry';
+  }
+}
+
+// ─── DEADLINE HELPER ─────────────────────────────────────────
+function isPredictionOpen(match) {
+  if (!match.matchDatetime) return true; // no datetime set = always open
+  const kickoff  = new Date(match.matchDatetime);
+  const deadline = new Date(kickoff.getTime() - 48 * 60 * 60 * 1000);
+  return new Date() < deadline;
+}
+
+function deadlineText(match) {
+  if (!match.matchDatetime) return null;
+  const kickoff  = new Date(match.matchDatetime);
+  const deadline = new Date(kickoff.getTime() - 48 * 60 * 60 * 1000);
+  const now = new Date();
+  if (now >= deadline) return { text: 'LOCKED', open: false };
+  const diff = deadline - now;
+  const days = Math.floor(diff / 86400000);
+  const hrs  = Math.floor((diff % 86400000) / 3600000);
+  return { text: days > 0 ? `Closes in ${days}d ${hrs}h` : `Closes in ${hrs}h`, open: true };
+}
+
+// ─── SCORING ─────────────────────────────────────────────────
+function calcPoints(pred, match) {
+  if (!match.finished) return null;
+  const ph=Number(pred.home), pa=Number(pred.away);
+  const rh=Number(match.homeScore), ra=Number(match.awayScore);
+  if (ph===rh && pa===ra) return 5;
+  let pts=0;
+  if ((ph>pa&&rh>ra)||(ph<pa&&rh<ra)||(ph===pa&&rh===ra)) pts+=3;
+  if (ph===rh) pts+=1;
+  if (pa===ra) pts+=1;
+  return Math.min(pts,4);
+}
+
+function calcTotal(playerId) {
+  return state.matches.reduce((sum,m) => {
+    if (!m.finished) return sum;
+    const pred=(state.predictions[playerId]||{})[m.id];
+    if (!pred) return sum;
+    return sum + (calcPoints(pred,m)||0);
+  },0);
+}
+
+// ─── RENDERS ──────────────────────────────────────────────────
+function renderLeaderboard() {
+  const c=document.getElementById('leaderboard-container');
+  if (!state.players.length) { c.innerHTML='<div class="empty-state">No players yet.</div>'; return; }
+  const ranked=[...state.players].map(p=>({...p,pts:calcTotal(p.id)})).sort((a,b)=>b.pts-a.pts);
+  let html=`<table class="leaderboard-table"><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Preds</th></tr></thead><tbody>`;
+  ranked.forEach((p,i) => {
+    const r=i+1;
+    const rc=r===1?'rank-1':r===2?'rank-2':r===3?'rank-3':'rank-other';
+    const re=r===1?'🥇':r===2?'🥈':r===3?'🥉':r;
+    const preds=Object.keys(state.predictions[p.id]||{}).length;
+    const isMe = currentPlayer && p.id === currentPlayer.id;
+    html+=`<tr style="${isMe?'background:rgba(245,200,66,0.05);':''}">
+      <td class="rank ${rc}">${re}</td>
+      <td class="player-name"><span style="margin-right:8px">${p.flag||'⚽'}</span>${p.name}${isMe?' <span style="font-size:10px;color:var(--gold);letter-spacing:1px;font-family:Barlow Condensed,sans-serif;">YOU</span>':''}</td>
+      <td><span class="score-pill ${r===1?'leader':''}">${p.pts}</span></td>
+      <td style="color:var(--muted);font-size:13px">${preds}</td>
+    </tr>`;
+  });
+  c.innerHTML=html+'</tbody></table>';
+}
+
+function renderMatches() {
+  const c=document.getElementById('matches-container');
+  if (!state.matches.length) { c.innerHTML='<div class="empty-state">No matches yet.</div>'; return; }
+  let html='';
+  state.matches.forEach(m => {
+    const dl=deadlineText(m);
+    const dlBadge=dl?`<span class="deadline-badge ${dl.open?'open':'closed'}">${dl.text}</span>`:'';
+    const score=m.finished
+      ?`<div class="vs-score">${m.homeScore} – ${m.awayScore}</div>`
+      :`<div class="vs-score" style="color:var(--muted);font-size:20px">vs</div>`;
+    html+=`<div class="match-card ${m.finished?'finished':''}">
+      <div class="match-stage-row"><span>${m.stage}${m.date?' · '+m.date:''}</span>${dlBadge}</div>
+      <div class="team home"><span>${m.home}</span></div>
+      <div class="vs-block">${score}<div class="match-meta">${m.finished?'FINAL':'UPCOMING'}</div></div>
+      <div class="team away"><span>${m.away}</span></div>
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+function renderMyPredictions() {
+  const c=document.getElementById('mypreds-container');
+  if (!currentPlayer) { c.innerHTML='<div class="empty-state">Log in to enter predictions.</div>'; return; }
+  if (!state.matches.length) { c.innerHTML='<div class="empty-state">No matches yet.</div>'; return; }
+
+  let html='';
+  state.matches.forEach(m => {
+    const open=isPredictionOpen(m);
+    const dl=deadlineText(m);
+    const existing=state.myPredictions[m.id];
+    const dlBadge=dl?`<span class="deadline-badge ${dl.open?'open':'closed'}" style="font-size:11px">${dl.text}</span>`:'';
+    const finBadge=m.finished?`<span class="deadline-badge closed">FINISHED</span>`:'';
+
+    let entryHtml='';
+    if (m.finished) {
+      // Show result and how they did
+      if (existing) {
+        const pts=calcPoints(existing,m);
+        let bc='wrong', bl=`+${pts} pts`;
+        if(pts===5){bc='exact';bl='Exact! +5'}
+        else if(pts>=3){bc='correct';bl=`Correct +${pts}`}
+        entryHtml=`<div class="my-pred-entry">
+          <div style="color:var(--muted);font-size:13px">Your prediction:</div>
+          <div class="pred-score ${bc}" style="font-family:'Bebas Neue',sans-serif;font-size:24px;margin:0 8px">${existing.home}–${existing.away}</div>
+          <span class="result-badge ${bc}">${bl}</span>
+          <div style="margin-left:auto;color:var(--muted);font-size:13px">Result: <strong style="color:var(--text)">${m.homeScore}–${m.awayScore}</strong></div>
+        </div>`;
+      } else {
+        entryHtml=`<div class="my-pred-entry"><span style="color:var(--muted);font-size:13px;font-style:italic">No prediction entered</span><span style="margin-left:auto;color:var(--muted);font-size:13px">Result: <strong style="color:var(--text)">${m.homeScore}–${m.awayScore}</strong></span></div>`;
+      }
+    } else if (!open) {
+      // Locked
+      if (existing) {
+        entryHtml=`<div class="my-pred-entry">
+          <div style="color:var(--muted);font-size:13px">Your prediction (locked):</div>
+          <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--gold);margin:0 8px">${existing.home}–${existing.away}</div>
+          <span class="result-badge" style="background:rgba(255,255,255,0.05);color:var(--muted)">LOCKED 🔒</span>
+        </div>`;
+      } else {
+        entryHtml=`<div class="my-pred-entry"><span style="color:#f87171;font-size:13px">⏰ Deadline passed — no prediction entered</span></div>`;
+      }
+    } else {
+      // Open for entry
+      entryHtml=`<div class="my-pred-entry">
+        <div style="font-size:13px;font-weight:600;color:var(--muted);min-width:60px;">${m.home}</div>
+        <div class="score-inputs">
+          <input type="number" class="score-input" min="0" max="20" placeholder="0" id="mp-home-${m.id}" value="${existing?existing.home:''}" />
+          <span class="score-sep">–</span>
+          <input type="number" class="score-input" min="0" max="20" placeholder="0" id="mp-away-${m.id}" value="${existing?existing.away:''}" />
+        </div>
+        <div style="font-size:13px;font-weight:600;color:var(--muted);min-width:60px;text-align:right">${m.away}</div>
+        <button class="btn btn-gold btn-sm" style="margin-left:auto;" onclick="saveMyPrediction('${m.id}')">Save</button>
+        ${existing?`<div class="existing-pred">Saved: <strong>${existing.home}–${existing.away}</strong></div>`:''}
+      </div>`;
+    }
+
+    html+=`<div class="my-pred-form" style="${!open&&!m.finished?'opacity:0.7':''}">
+      <div class="my-pred-match-header">
+        <div class="my-pred-match-name">${m.home} <span style="color:var(--muted)">vs</span> ${m.away}</div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="color:var(--muted);font-size:12px">${m.stage}${m.date?' · '+m.date:''}</span>
+          ${finBadge||dlBadge}
+        </div>
+      </div>
+      ${entryHtml}
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+function renderPredictions() {
+  const c=document.getElementById('predictions-container');
+  if (!state.players.length) { c.innerHTML='<div class="empty-state">No players yet.</div>'; return; }
+  const ranked=[...state.players].map(p=>({...p,pts:calcTotal(p.id)})).sort((a,b)=>b.pts-a.pts);
+  let html='';
+  ranked.forEach(p => {
+    const preds=state.predictions[p.id]||{};
+    const isMe=currentPlayer&&p.id===currentPlayer.id;
+    const rows=state.matches.map(m => {
+      const pred=preds[m.id];
+      if (!pred) {
+        // For finished matches with no prediction
+        if (m.finished) return `<div class="pred-row"><div style="font-size:13px;color:var(--muted)">${m.home} v ${m.away}</div><div class="hidden-pred">No prediction</div><div></div></div>`;
+        return '';
+      }
+      let sc='',badge='';
+      if (m.finished) {
+        const pts=calcPoints(pred,m);
+        if(pts===5){sc='exact';badge=`<span class="result-badge exact">Exact +5</span>`}
+        else if(pts>=3){sc='correct';badge=`<span class="result-badge correct">+${pts}</span>`}
+        else{badge=`<span class="result-badge wrong">+${pts}</span>`}
+      }
+      return `<div class="pred-row">
+        <div style="font-size:13px;color:var(--muted)">${m.home} v ${m.away}</div>
+        <div class="pred-score ${sc}">${pred.home}–${pred.away}</div>
+        <div>${badge}</div>
+      </div>`;
+    }).join('');
+    html+=`<div class="prediction-card" style="${isMe?'border-color:rgba(245,200,66,0.4);':''}">
+      <div class="prediction-header">
+        <div class="prediction-player">${p.flag||'⚽'} ${p.name}${isMe?' <span style="font-size:10px;color:var(--gold);letter-spacing:1px;font-family:Barlow Condensed,sans-serif">YOU</span>':''}</div>
+        <div class="prediction-pts">${p.pts} pts</div>
+      </div>
+      <div>${rows||'<div style="padding:12px 20px;color:var(--muted);font-size:13px">No predictions revealed yet</div>'}</div>
+    </div>`;
+  });
+  c.innerHTML=html;
+}
+
+function renderResultsForm() {
+  const c=document.getElementById('results-form');
+  if (!state.matches.length) { c.innerHTML='<div class="empty-state">No matches yet.</div>'; return; }
+  c.innerHTML=state.matches.map(m=>`
+    <div style="display:grid;grid-template-columns:1fr auto auto auto auto auto;gap:10px;align-items:center;margin-bottom:10px;padding:10px;background:rgba(255,255,255,0.03);border-radius:4px;">
+      <div style="font-size:14px;font-weight:600">${m.home} v ${m.away} <span style="color:var(--muted);font-size:12px">(${m.stage})</span></div>
+      <input type="number" min="0" max="30" placeholder="0" value="${m.homeScore??''}" id="res-home-${m.id}" style="width:60px"/>
+      <span style="color:var(--muted)">–</span>
+      <input type="number" min="0" max="30" placeholder="0" value="${m.awayScore??''}" id="res-away-${m.id}" style="width:60px"/>
+      <button class="btn btn-gold btn-sm" onclick="saveResult('${m.id}')">Save</button>
+      ${m.finished?'<span style="color:#4ade80;font-size:18px">✓</span>':'<span style="color:var(--muted);font-size:18px">○</span>'}
+    </div>`).join('');
+}
+
+function renderPlayersList() {
+  const c=document.getElementById('players-list');
+  if (!state.players.length) { c.innerHTML='<div style="color:var(--muted);font-size:13px">No players yet.</div>'; return; }
+  c.innerHTML=state.players.map(p=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:12px;flex-wrap:wrap;">
+      <span style="font-weight:600">${p.flag||''} ${p.name}</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="player-id-display">ID: ${p.id}</span>
+        <button class="btn btn-outline btn-sm" onclick="copyId('${p.id}')">Copy ID</button>
+        <button class="btn btn-danger btn-sm" onclick="removePlayer('${p.id}')">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderAll() {
+  renderLeaderboard();
+  renderMatches();
+  renderMyPredictions();
+  renderPredictions();
+  if (adminUnlocked) {
+    renderResultsForm();
+    renderPlayersList();
+  }
+}
+
+// ─── PLAYER ACTIONS ───────────────────────────────────────────
+async function saveMyPrediction(matchId) {
+  if (!currentPlayer) return toast('Log in first', true);
+  const h=document.getElementById(`mp-home-${matchId}`)?.value;
+  const a=document.getElementById(`mp-away-${matchId}`)?.value;
+  if (h===''||h===undefined||a===''||a===undefined) return toast('Enter both goals', true);
+  const match=state.matches.find(m=>m.id===matchId);
+  if (match && !isPredictionOpen(match)) return toast('Deadline has passed for this match', true);
+  await api({ action:'savePrediction', playerId:currentPlayer.id, matchId, home:h, away:a });
+  await loadData();
+  toast('Prediction saved! ✅');
+}
+
+// ─── ADMIN ACTIONS ────────────────────────────────────────────
+async function checkAdminPassword() {
+  const pwd=document.getElementById('admin-password-input').value;
+  const r=await api({ action:'checkPassword', password:pwd });
+  if (r.ok) {
+    adminUnlocked=true;
+    document.getElementById('admin-locked').style.display='none';
+    document.getElementById('admin-content').style.display='grid';
+    renderResultsForm(); renderPlayersList();
+  } else toast('Wrong password', true);
+}
+
+async function addPlayer() {
+  const name=document.getElementById('player-name').value.trim();
+  const flag=document.getElementById('player-flag').value.trim();
+  if (!name) return toast('Enter a name', true);
+  const r=await api({ action:'addPlayer', name, flag });
+  if (r.error) return toast(r.error, true);
+  document.getElementById('player-name').value='';
+  document.getElementById('player-flag').value='';
+  await loadData();
+  toast(`${name} added! Share their ID from the list below.`);
+}
+
+async function removePlayer(id) {
+  if (!confirm('Remove this player?')) return;
+  await api({ action:'removePlayer', id });
+  await loadData();
+  toast('Player removed');
+}
+
+async function addMatch() {
+  const home=document.getElementById('match-home').value.trim();
+  const away=document.getElementById('match-away').value.trim();
+  const stage=document.getElementById('match-stage').value;
+  const date=document.getElementById('match-date').value.trim();
+  const matchDatetime=document.getElementById('match-datetime').value;
+  if (!home||!away) return toast('Enter both teams', true);
+  await api({ action:'addMatch', home, away, stage, date, matchDatetime });
+  document.getElementById('match-home').value='';
+  document.getElementById('match-away').value='';
+  document.getElementById('match-date').value='';
+  document.getElementById('match-datetime').value='';
+  await loadData();
+  toast('Match added!');
+}
+
+async function saveResult(matchId) {
+  const h=document.getElementById(`res-home-${matchId}`).value;
+  const a=document.getElementById(`res-away-${matchId}`).value;
+  if (h===''||a==='') return toast('Enter both scores', true);
+  await api({ action:'saveResult', id:matchId, homeScore:h, awayScore:a });
+  await loadData();
+  toast('Result saved! Predictions revealed. 🎉');
+}
+
+async function changePassword() {
+  const np=document.getElementById('new-password').value.trim();
+  if (!np) return toast('Enter a new password', true);
+  await api({ action:'changePassword', newPassword:np });
+  toast('Password updated!');
+}
+
+function copyId(id) {
+  navigator.clipboard.writeText(id).then(()=>toast('ID copied!')).catch(()=>toast('Copy: '+id));
+}
+
+// ─── UTILS ────────────────────────────────────────────────────
+function showTab(name, el) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+function toast(msg, isError) {
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.className='toast show'+(isError?' error':'');
+  clearTimeout(t._to);
+  t._to=setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+setInterval(()=>{ if(apiUrl) loadData(); }, 60000);
+</script>
+</body>
+</html>
